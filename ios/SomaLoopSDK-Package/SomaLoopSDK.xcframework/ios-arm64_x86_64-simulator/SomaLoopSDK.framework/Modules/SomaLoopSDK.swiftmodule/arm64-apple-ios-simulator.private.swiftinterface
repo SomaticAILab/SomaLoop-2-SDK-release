@@ -162,6 +162,51 @@ public enum BluetoothConfigurationError : Swift.String, Swift.Error, Foundation.
     get
   }
 }
+public enum BluetoothManagerState : Swift.String, Swift.Codable, Swift.Sendable, Swift.CaseIterable {
+  case unknown, resetting, unsupported, unauthorized, poweredOff, poweredOn
+  public init?(rawValue: Swift.String)
+  public typealias AllCases = [SomaLoopSDK.BluetoothManagerState]
+  public typealias RawValue = Swift.String
+  nonisolated public static var allCases: [SomaLoopSDK.BluetoothManagerState] {
+    get
+  }
+  public var rawValue: Swift.String {
+    get
+  }
+}
+public struct BluetoothStateSnapshot : Swift.Codable, Swift.Equatable, Swift.Sendable {
+  public let state: SomaLoopSDK.BluetoothManagerState
+  public let nativeRawValue: Swift.Int
+  public let observedAtUnixMilliseconds: Swift.Double
+  public let observedAtUptime: Swift.Double
+  public let managerGeneration: Foundation.UUID
+  public let sequence: Swift.UInt64
+  public static func == (a: SomaLoopSDK.BluetoothStateSnapshot, b: SomaLoopSDK.BluetoothStateSnapshot) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct BluetoothRestorationSnapshot : Swift.Codable, Swift.Equatable, Swift.Sendable {
+  public let managerGeneration: Foundation.UUID
+  public let observedAtUnixMilliseconds: Swift.Double
+  public let observedAtUptime: Swift.Double
+  public let peripheralCount: Swift.Int
+  public static func == (a: SomaLoopSDK.BluetoothRestorationSnapshot, b: SomaLoopSDK.BluetoothRestorationSnapshot) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct BluetoothDiagnostics : Swift.Codable, Swift.Sendable {
+  public let managerState: SomaLoopSDK.BluetoothStateSnapshot?
+  public let lastRestoration: SomaLoopSDK.BluetoothRestorationSnapshot?
+  public let clientGeneration: Foundation.UUID
+  public let connectionGeneration: Foundation.UUID
+  public let connectionState: SomaLoopSDK.ConnectionState
+  public let activeOperation: Swift.String?
+  public let closing: Swift.Bool
+  public let captureActive: Swift.Bool
+  public let recoveryActive: Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
 public enum CaptureRecoveryPhase : Swift.String, Swift.Codable, Swift.Sendable {
   case idle, connecting, starting, observing, receiving, reconnecting, quiescing, stopping, exporting, retiring, rebuilding, cooldown, paused, completed, needsAttention
   public init?(rawValue: Swift.String)
@@ -383,6 +428,56 @@ public struct DeviceNameChangeReceipt : Swift.Codable, Swift.Equatable, Swift.Se
   public static func == (a: SomaLoopSDK.DeviceNameChangeReceipt, b: SomaLoopSDK.DeviceNameChangeReceipt) -> Swift.Bool
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
+}
+public enum ExperimentalRawHistoryKind : Swift.Int, Swift.Codable, Swift.CaseIterable, Swift.Sendable {
+  case singleSpO2, axillaryTemperature
+  public var recordLength: Swift.Int {
+    get
+  }
+  public init?(rawValue: Swift.Int)
+  public typealias AllCases = [SomaLoopSDK.ExperimentalRawHistoryKind]
+  public typealias RawValue = Swift.Int
+  nonisolated public static var allCases: [SomaLoopSDK.ExperimentalRawHistoryKind] {
+    get
+  }
+  public var rawValue: Swift.Int {
+    get
+  }
+}
+public struct ExperimentalRawHistoryPage : Swift.Sendable {
+  public let kind: SomaLoopSDK.ExperimentalRawHistoryKind
+  public let firmwareHex: Swift.String, dateHex: Swift.String
+  public let rawHexRecords: [Swift.String]
+  public let notificationCount: Swift.Int
+  public let complete: Swift.Bool, continuationAvailable: Swift.Bool
+  public let interruption: SomaLoopSDK.SDKError?
+}
+public struct ExperimentalDeviceHRVObservation : Swift.Sendable {
+  public let result: SomaLoopSDK.DeviceHRVResult?
+  public let firmwareHex: Swift.String, dateHex: Swift.String
+  public let receivedAt: Swift.Double?
+  public var association: Swift.String {
+    get
+  }
+  public var timedOut: Swift.Bool {
+    get
+  }
+}
+public struct ExperimentalAllDayHeartRateReadback : Swift.Sendable {
+  public let firmwareHex: Swift.String, dateHex: Swift.String
+  public let requestedEnabled: Swift.Bool
+  public let beforeRawHex: Swift.String, afterRawHex: Swift.String
+  public let settingMatched: Swift.Bool
+}
+public struct ExperimentalSportSessionResult : Swift.Sendable {
+  public let firmwareHex: Swift.String, dateHex: Swift.String
+  public let sportType: Swift.Int, notificationCount: Swift.Int
+  public let newMatchingHistoryRawHex: [Swift.String]
+  public let historyComplete: Swift.Bool, historyInterruption: SomaLoopSDK.SDKError?
+  public let stoppedAndIdle: Swift.Bool
+  public var association: Swift.String {
+    get
+  }
 }
 public struct FactoryResetPreparation : Swift.Codable, Swift.Equatable, Swift.Sendable {
   public let id: Swift.String, deviceIdentity: Swift.String
@@ -645,6 +740,19 @@ public struct HapticAbandonmentReport : Swift.Codable, Swift.Sendable {
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
+public struct HistoryCalendarReview : Swift.Codable, Swift.Sendable {
+  public let futureFingerprints: [Swift.String]
+  public let discardedAnchor: Swift.Bool
+  public let clockAvailable: Swift.Bool
+  public let anchorUpdateBlocked: Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+extension SomaLoopSDK.HistorySyncResult {
+  public var recordsForCalendarAggregation: [SomaLoopSDK.HistoryRecord]? {
+    get
+  }
+}
 public struct DeviceCalendar : Swift.Codable, Swift.Equatable, Swift.Sendable {
   public let year: Swift.Int, month: Swift.Int, day: Swift.Int
   public let hour: Swift.Int?, minute: Swift.Int?, second: Swift.Int?
@@ -718,6 +826,7 @@ public struct HistorySyncResult : Swift.Codable, Swift.Sendable {
   public var wireReadMode: Swift.String
   public var clock: SomaLoopSDK.ClockSnapshot?, clockUnavailableReason: Swift.String?
   public var diagnostics: SomaLoopSDK.HistorySyncDiagnostics?
+  public var calendarReview: SomaLoopSDK.HistoryCalendarReview?
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
@@ -967,6 +1076,8 @@ public struct SessionManifest : Swift.Codable, Swift.Sendable {
 }
 public typealias CaptureSession = SomaLoopSDK.SessionManifest
 public enum SDKEvent : Swift.Sendable {
+  case bluetoothState(SomaLoopSDK.BluetoothStateSnapshot)
+  case bluetoothRestoration(SomaLoopSDK.BluetoothRestorationSnapshot)
   case captureHealth(SomaLoopSDK.CaptureHealth), clock(SomaLoopSDK.ClockSnapshot), clockSynchronized(SomaLoopSDK.ClockSynchronization), clockWriteAttempt(SomaLoopSDK.ClockWriteAttempt)
   case skinContact(SomaLoopSDK.WearState)
   case battery(SomaLoopSDK.BatteryReading, observedAt: Swift.Double)
@@ -999,11 +1110,44 @@ public struct PPIHRVPolicy : Swift.Codable, Swift.Equatable, Swift.Sendable {
   public func encode(to encoder: any Swift.Encoder) throws
   public init(from decoder: any Swift.Decoder) throws
 }
+public struct PPIHRVQualityPolicy : Swift.Codable, Swift.Equatable, Swift.Sendable {
+  public let minimumRetainedFraction: Swift.Double
+  public let minimumSuccessiveDifferenceCount: Swift.Int
+  public let minimumLongestSegmentSeconds: Swift.Double
+  public init(minimumRetainedFraction: Swift.Double = 0, minimumSuccessiveDifferenceCount: Swift.Int = 1, minimumLongestSegmentSeconds: Swift.Double = 0) throws
+  public static let compatibility: SomaLoopSDK.PPIHRVQualityPolicy
+  public static let screened: SomaLoopSDK.PPIHRVQualityPolicy
+  public var revision: Swift.String {
+    get
+  }
+  public static func == (a: SomaLoopSDK.PPIHRVQualityPolicy, b: SomaLoopSDK.PPIHRVQualityPolicy) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct PPIHRVSourceContext : Swift.Codable, Swift.Equatable, Swift.Sendable {
+  public let deviceIdentity: Swift.String
+  public let readIdentifier: Swift.String
+  public let clockEpoch: Swift.String
+  public init(deviceIdentity: Swift.String, readIdentifier: Swift.String, clockEpoch: Swift.String) throws
+  public static func == (a: SomaLoopSDK.PPIHRVSourceContext, b: SomaLoopSDK.PPIHRVSourceContext) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
+public struct PPIHRVSourceRecord : Swift.Codable, Swift.Equatable, Swift.Sendable {
+  public let record: SomaLoopSDK.HistoryRecord
+  public let context: SomaLoopSDK.PPIHRVSourceContext
+  public init(record: SomaLoopSDK.HistoryRecord, context: SomaLoopSDK.PPIHRVSourceContext)
+  public static func == (a: SomaLoopSDK.PPIHRVSourceRecord, b: SomaLoopSDK.PPIHRVSourceRecord) -> Swift.Bool
+  public func encode(to encoder: any Swift.Encoder) throws
+  public init(from decoder: any Swift.Decoder) throws
+}
 public enum PPIHRVUnavailableReason : Swift.String, Swift.Codable, Swift.Sendable {
   case missingIntervals, invalidInterval
   case insufficientRetainedIntervals, noOriginalAdjacentPairs
   case incompleteRead, missingRecords, invalidRecord, wrongRecordKind, calendarUnavailable, mixedSaveTimes
   case invalidGroupMetadata, incompleteGroups, duplicateGroup, invalidTerminator
+  case insufficientRetainedFraction, insufficientSuccessiveDifferences, insufficientContinuousDuration
+  case mixedSourceContext
   public init?(rawValue: Swift.String)
   public typealias RawValue = Swift.String
   public var rawValue: Swift.String {
@@ -1027,13 +1171,30 @@ public struct PPIHRVResult : Swift.Encodable, Swift.Equatable, Swift.Sendable {
     get
   }
   public let observedDurationSeconds: Swift.Double?
+  public let retainedFraction: Swift.Double?
+  public let successiveDifferenceFraction: Swift.Double?
+  public let retainedDurationSeconds: Swift.Double?
+  public let continuousSegmentCount: Swift.Int?
+  public let longestContinuousSegmentSeconds: Swift.Double?
+  public let adjacentPairDurationSeconds: Swift.Double?
   public let deviceSaveTime: SomaLoopSDK.DeviceCalendar?
   public let sourceFingerprints: [Swift.String]
   public let policy: SomaLoopSDK.PPIHRVPolicy
+  public let qualityPolicy: SomaLoopSDK.PPIHRVQualityPolicy
+  public let sourceContext: SomaLoopSDK.PPIHRVSourceContext?
+  public var sourceBinding: Swift.String {
+    get
+  }
+  public var qualityPolicyRevision: Swift.String {
+    get
+  }
   public var quality: Swift.String {
     get
   }
   public var algorithm: Swift.String {
+    get
+  }
+  public var algorithmRevision: Swift.String {
     get
   }
   public var unit: Swift.String {
@@ -1046,9 +1207,11 @@ public struct PPIHRVResult : Swift.Encodable, Swift.Equatable, Swift.Sendable {
   public static func == (a: SomaLoopSDK.PPIHRVResult, b: SomaLoopSDK.PPIHRVResult) -> Swift.Bool
 }
 public enum PPIHRV {
-  public static func calculate(intervalsMilliseconds: [Swift.Double?], policy: SomaLoopSDK.PPIHRVPolicy = .standard) throws -> SomaLoopSDK.PPIHRVResult
-  public static func fromHistory(_ records: [SomaLoopSDK.HistoryRecord], groupIndexBase: Swift.Int? = nil, policy: SomaLoopSDK.PPIHRVPolicy = .standard) throws -> SomaLoopSDK.PPIHRVResult
-  public static func fromBatch(_ batch: SomaLoopSDK.HistoryBatch, policy: SomaLoopSDK.PPIHRVPolicy = .standard) throws -> [SomaLoopSDK.PPIHRVResult]
+  public static func calculate(intervalsMilliseconds: [Swift.Double?], policy: SomaLoopSDK.PPIHRVPolicy = .standard, qualityPolicy: SomaLoopSDK.PPIHRVQualityPolicy = .compatibility) throws -> SomaLoopSDK.PPIHRVResult
+  public static func fromHistory(_ records: [SomaLoopSDK.HistoryRecord], groupIndexBase: Swift.Int? = nil, policy: SomaLoopSDK.PPIHRVPolicy = .standard, qualityPolicy: SomaLoopSDK.PPIHRVQualityPolicy = .compatibility) throws -> SomaLoopSDK.PPIHRVResult
+  public static func fromBatch(_ batch: SomaLoopSDK.HistoryBatch, policy: SomaLoopSDK.PPIHRVPolicy = .standard, qualityPolicy: SomaLoopSDK.PPIHRVQualityPolicy = .compatibility) throws -> [SomaLoopSDK.PPIHRVResult]
+  public static func fromScopedHistory(_ records: [SomaLoopSDK.PPIHRVSourceRecord], groupIndexBase: Swift.Int? = nil, policy: SomaLoopSDK.PPIHRVPolicy = .standard, qualityPolicy: SomaLoopSDK.PPIHRVQualityPolicy = .screened) throws -> SomaLoopSDK.PPIHRVResult
+  public static func fromSyncResult(_ syncResult: SomaLoopSDK.HistorySyncResult, readIdentifier: Swift.String, groupIndexBase: Swift.Int? = nil, policy: SomaLoopSDK.PPIHRVPolicy = .standard, qualityPolicy: SomaLoopSDK.PPIHRVQualityPolicy = .screened) throws -> [SomaLoopSDK.PPIHRVResult]
 }
 public enum CaptureMode : Swift.String, Swift.Codable, Swift.CaseIterable, Swift.Sendable {
   case ppgOnly, paired, accOnly
@@ -1489,6 +1652,8 @@ public enum SomaContractAdapter {
   public init(storageRoot: Foundation.URL, firmwarePolicy: SomaLoopSDK.FirmwareAdmissionPolicy = .standard, connectionClockSync: SomaLoopSDK.ClockSyncPolicy? = nil, restorationIdentifier: Swift.String = "com.somaticai.somaloop.central")
   public init(replay: SomaLoopSDK.ReplayBLETransport, storageRoot: Foundation.URL, firmwarePolicy: SomaLoopSDK.FirmwareAdmissionPolicy = .standard, connectionClockSync: SomaLoopSDK.ClockSyncPolicy? = nil)
   public func events() -> _Concurrency.AsyncThrowingStream<SomaLoopSDK.SDKEvent, any Swift.Error>
+  public func bluetoothStateSnapshot() async -> SomaLoopSDK.BluetoothStateSnapshot?
+  public func bluetoothDiagnostics() async -> SomaLoopSDK.BluetoothDiagnostics
   public func retrieveConnectedDevices() async throws -> [SomaLoopSDK.DiscoveredDevice]
   public func scan() async throws
   public func stopScan() async
@@ -1517,6 +1682,7 @@ public enum SomaContractAdapter {
   public func eraseHistory(_ preparation: SomaLoopSDK.HistoryErasurePreparation, confirm: Swift.Bool, allowExperimental: Swift.Bool) async throws -> SomaLoopSDK.HistoryErasureReport
   public func readHistoryBatch(_ kind: SomaLoopSDK.HistoryKind, continuation: Swift.Bool = false, batchMultiplier: Swift.Int = 1, allowExperimental: Swift.Bool = false, utcOffsetMinutes: Swift.Int? = nil) async throws -> SomaLoopSDK.HistoryBatch
   public func readHistoryBatch(_ kind: SomaLoopSDK.HistoryKind, continuation: Swift.Bool = false, batchMultiplier: Swift.Int = 1, allowExperimental: Swift.Bool = false, allowUntested: Swift.Bool, utcOffsetMinutes: Swift.Int? = nil) async throws -> SomaLoopSDK.HistoryBatch
+  public func readExperimentalRawHistory(_ kind: SomaLoopSDK.ExperimentalRawHistoryKind, continuation: Swift.Bool = false, allowExperimental: Swift.Bool = false) async throws -> SomaLoopSDK.ExperimentalRawHistoryPage
   public func synchronizeHistory(_ kind: SomaLoopSDK.HistoryKind, since: SomaLoopSDK.DeviceCalendar? = nil, checkpoint: SomaLoopSDK.HistoryCheckpoint? = nil, allowExperimental: Swift.Bool = false, maximumPages: Swift.Int = 1000, maximumRecords: Swift.Int = 100000, useDeviceAnchor: Swift.Bool = false, utcOffsetMinutes: Swift.Int? = nil) async throws -> SomaLoopSDK.HistorySyncResult
   public func synchronizeHistory(_ kind: SomaLoopSDK.HistoryKind, since: SomaLoopSDK.DeviceCalendar? = nil, checkpoint: SomaLoopSDK.HistoryCheckpoint? = nil, allowExperimental: Swift.Bool = false, allowUntested: Swift.Bool, maximumPages: Swift.Int = 1000, maximumRecords: Swift.Int = 100000, useDeviceAnchor: Swift.Bool = false, utcOffsetMinutes: Swift.Int? = nil) async throws -> SomaLoopSDK.HistorySyncResult
   public func synchronizeHistory(_ kind: SomaLoopSDK.HistoryKind, since: SomaLoopSDK.DeviceCalendar? = nil, checkpoint: SomaLoopSDK.HistoryCheckpoint? = nil, clockEpoch: Swift.String, allowExperimental: Swift.Bool = false, maximumPages: Swift.Int = 1000, maximumRecords: Swift.Int = 100000, useDeviceAnchor: Swift.Bool = false, utcOffsetMinutes: Swift.Int? = nil) async throws -> SomaLoopSDK.HistorySyncResult
@@ -1558,6 +1724,11 @@ public enum SomaContractAdapter {
   @_semantics("defaultActor") nonisolated final public var unownedExecutor: _Concurrency.UnownedSerialExecutor {
     get
   }
+}
+extension SomaLoopSDK.SomaLoopClient {
+  public func setExperimentalAllDayHeartRate(_ enabled: Swift.Bool, allowExperimental: Swift.Bool = false) async throws -> SomaLoopSDK.ExperimentalAllDayHeartRateReadback
+  public func measureExperimentalDeviceHRV(seconds: Swift.Int, allowExperimental: Swift.Bool = false) async throws -> SomaLoopSDK.ExperimentalDeviceHRVObservation
+  public func runExperimentalSportSession(sportType: Swift.Int, seconds: Swift.Int, allowExperimental: Swift.Bool = false) async throws -> SomaLoopSDK.ExperimentalSportSessionResult
 }
 public enum WearCheckCommandPhase : Swift.String, Swift.Codable, Swift.Sendable {
   case debugStart, ppgStart, debugStop, ppgStop, ppgExit
@@ -1647,6 +1818,9 @@ extension SomaLoopSDK.ChargingState : Swift.RawRepresentable {}
 extension SomaLoopSDK.BluetoothConfigurationError : Swift.Equatable {}
 extension SomaLoopSDK.BluetoothConfigurationError : Swift.Hashable {}
 extension SomaLoopSDK.BluetoothConfigurationError : Swift.RawRepresentable {}
+extension SomaLoopSDK.BluetoothManagerState : Swift.Equatable {}
+extension SomaLoopSDK.BluetoothManagerState : Swift.Hashable {}
+extension SomaLoopSDK.BluetoothManagerState : Swift.RawRepresentable {}
 extension SomaLoopSDK.CaptureRecoveryPhase : Swift.Equatable {}
 extension SomaLoopSDK.CaptureRecoveryPhase : Swift.Hashable {}
 extension SomaLoopSDK.CaptureRecoveryPhase : Swift.RawRepresentable {}
@@ -1662,6 +1836,9 @@ extension SomaLoopSDK.CaptureHealthState : Swift.RawRepresentable {}
 extension SomaLoopSDK.ResearchStream : Swift.Equatable {}
 extension SomaLoopSDK.ResearchStream : Swift.Hashable {}
 extension SomaLoopSDK.ResearchStream : Swift.RawRepresentable {}
+extension SomaLoopSDK.ExperimentalRawHistoryKind : Swift.Equatable {}
+extension SomaLoopSDK.ExperimentalRawHistoryKind : Swift.Hashable {}
+extension SomaLoopSDK.ExperimentalRawHistoryKind : Swift.RawRepresentable {}
 extension SomaLoopSDK.FactoryResetStatus : Swift.Equatable {}
 extension SomaLoopSDK.FactoryResetStatus : Swift.Hashable {}
 extension SomaLoopSDK.FactoryResetStatus : Swift.RawRepresentable {}

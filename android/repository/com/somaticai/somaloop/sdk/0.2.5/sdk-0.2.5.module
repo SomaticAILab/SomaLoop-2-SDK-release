@@ -1,0 +1,104 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.somaticai.somaloop",
+    "module": "sdk",
+    "version": "0.2.5",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.11.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.9.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.1.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "sdk-0.2.5.aar",
+          "url": "sdk-0.2.5.aar",
+          "size": 1782108,
+          "sha512": "e268317f1df0ef744c49f174730ef4e0f55e14e2569af41c4cd788b9736ffc7cae9e2d4c8e24ec48d6481831332c899623b1dfe94906ab6cd19c4051dceed42b",
+          "sha256": "d404c3b71b92715a56dc4499c7654fb89a45c798c7d996c4077cfd7b4dffbd05",
+          "sha1": "915bdc07d8adab5d9c79204ea9b4d40fa7a817b5",
+          "md5": "a342fe4327a0dc450b29686b934687a2"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-android",
+          "version": {
+            "requires": "1.9.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.1.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "sdk-0.2.5.aar",
+          "url": "sdk-0.2.5.aar",
+          "size": 1782108,
+          "sha512": "e268317f1df0ef744c49f174730ef4e0f55e14e2569af41c4cd788b9736ffc7cae9e2d4c8e24ec48d6481831332c899623b1dfe94906ab6cd19c4051dceed42b",
+          "sha256": "d404c3b71b92715a56dc4499c7654fb89a45c798c7d996c4077cfd7b4dffbd05",
+          "sha1": "915bdc07d8adab5d9c79204ea9b4d40fa7a817b5",
+          "md5": "a342fe4327a0dc450b29686b934687a2"
+        }
+      ]
+    }
+  ]
+}

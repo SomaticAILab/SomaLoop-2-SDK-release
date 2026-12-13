@@ -1,17 +1,17 @@
 {
-  "version": "0.2.1",
-  "buildNumber": 43,
-  "buildRevision": "31f5d42be03937f1aa6e112bfa4651337b9a5907e67643a859a27df8997c2d46",
-  "tag": "v0.2.1-build43",
+  "version": "0.2.5",
+  "buildNumber": 47,
+  "buildRevision": "3400814fff1f43d0c7b43d2ab4f5ab080f4b25af0bac7b82b218339677ca2c71",
+  "tag": "v0.2.5-build47",
   "currentChecks": [
     {
       "platform": "android",
       "caseID": "android-host",
       "kind": "host-tests",
       "exitCode": 0,
-      "caseCount": 412,
-      "evidenceSHA256": "e5eb941f9312586e03aacdaada7811aeaf58865b4437e94b5f2fdac45a17204f",
-      "passed": 411,
+      "caseCount": 439,
+      "evidenceSHA256": "a87dde20ae4ceb818eee374820a0e2efad8a23a16f39bc560fd556dec4a83c45",
+      "passed": 438,
       "skipped": 1,
       "failed": 0
     },
@@ -21,7 +21,7 @@
       "kind": "source-build",
       "exitCode": 0,
       "caseCount": 0,
-      "evidenceSHA256": "19472741ee5c85f80b23be531a46fda9f6089199dcc47bd52c0d4e0e53626d76",
+      "evidenceSHA256": "72c14a1a80b2cb41a574bf32c2cf7bbb106f2fc1a3da4f29856f9dd48bb535c9",
       "passed": 0,
       "skipped": 0,
       "failed": 0
@@ -32,7 +32,7 @@
       "kind": "surface-audit",
       "exitCode": 0,
       "caseCount": 0,
-      "evidenceSHA256": "1cd230b3d5771d08d871db415af22ee26683084af2d3d3b56be12d6f9bbc1e9e",
+      "evidenceSHA256": "2a6aee8041f79dfc1e10c4a61502626365539aa9ab55bef56c0f18627eafa204",
       "passed": 0,
       "skipped": 0,
       "failed": 0
@@ -43,7 +43,7 @@
       "kind": "surface-tests",
       "exitCode": 0,
       "caseCount": 20,
-      "evidenceSHA256": "b78566afa57293e1a8d6d12a843705f99dcba7e181f31804ec03b97c565d62c8",
+      "evidenceSHA256": "9403f6d47ca93db566f38fb410d23d43f47577d82d2f80652864fd30e59d3598",
       "passed": 20,
       "skipped": 0,
       "failed": 0
@@ -53,9 +53,9 @@
       "caseID": "android-binary-consumer",
       "kind": "binary-consumer",
       "exitCode": 0,
-      "caseCount": 35,
-      "evidenceSHA256": "e60c21d891739876da32ab3768641dfde5882dee159c51d250ca29f3a5573e20",
-      "passed": 35,
+      "caseCount": 38,
+      "evidenceSHA256": "f74c136a867016efadff5a1ffdad566134eaae596763f09e73e42c1f1b39a5d9",
+      "passed": 38,
       "skipped": 0,
       "failed": 0
     },
@@ -64,9 +64,9 @@
       "caseID": "swift-host",
       "kind": "host-tests",
       "exitCode": 0,
-      "caseCount": 449,
-      "evidenceSHA256": "9036b5a53ec3b7997146ea065d7488e63cc45020ac07dbff97b3f4e76728a174",
-      "passed": 449,
+      "caseCount": 481,
+      "evidenceSHA256": "8dddf1a5ab40f0c756e544245a09316e1f6a7d0b91637b8e6236292a0651220c",
+      "passed": 481,
       "skipped": 0,
       "failed": 0
     },
@@ -76,7 +76,7 @@
       "kind": "source-build",
       "exitCode": 0,
       "caseCount": 0,
-      "evidenceSHA256": "5419f79d6cdfd877e51dc266344cab405b5c36b1817a4cbaff71d7000c80c7cc",
+      "evidenceSHA256": "b52b2f5e95060f5081d2d30e3d67b4477e5653cab541333ddded942a09408f82",
       "passed": 0,
       "skipped": 0,
       "failed": 0
@@ -87,7 +87,7 @@
       "kind": "consumer-setup",
       "exitCode": 0,
       "caseCount": 0,
-      "evidenceSHA256": "f41dc29a33321b76646560124998d26d80b3ef2dfbf1b6698520a3a495aaee77",
+      "evidenceSHA256": "5811a0b8f4aa43ad040005beb57776fdee38b1c9e26292a8439cb0b9354d8e36",
       "passed": 0,
       "skipped": 0,
       "failed": 0
@@ -97,9 +97,9 @@
       "caseID": "ios-binary-consumer-tests",
       "kind": "binary-consumer",
       "exitCode": 0,
-      "caseCount": 35,
-      "evidenceSHA256": "a948ff1ba875306c078db1a3d4f76ac508dc9db323c5b650f221f3301cc1c095",
-      "passed": 35,
+      "caseCount": 40,
+      "evidenceSHA256": "f72ff04b4b0e3ed03fd7e6765a21a4991e7b82f140819ab30c2598183bd79318",
+      "passed": 40,
       "skipped": 0,
       "failed": 0
     },
@@ -109,7 +109,7 @@
       "kind": "consumer-device-build",
       "exitCode": 0,
       "caseCount": 0,
-      "evidenceSHA256": "04307fb5e59188e778df0d9fb806ce66702e42389f67545de5802e6900ea0926",
+      "evidenceSHA256": "3c6a00a5a9ef38026f22b6ee2ae03fe56d9f6ad9c26005a5c2166f26b4ee7023",
       "passed": 0,
       "skipped": 0,
       "failed": 0
@@ -121,7 +121,7 @@
   "rawDataIncluded": false,
   "currentEvidenceIndexSHA256": null,
   "ciEvidenceSHA256": [
-    "8bc7f2ea438303c5e2d17169ef25af9b8f9629d5dbda42dd94df2ffbf12896df"
+    "1b35a0c62af595f4c942c4e2836bdc7ab7e6fff899f42e0c549f5eaa64145989"
   ],
   "publicDocuments": [
     "README.md",

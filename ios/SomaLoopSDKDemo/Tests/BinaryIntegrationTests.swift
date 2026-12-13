@@ -1,6 +1,25 @@
 import XCTest
 import SomaLoopSDK
 final class BinaryIntegrationTests:XCTestCase {
+    func testBluetoothObservationBinarySurface() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let replay = try ReplayBLETransport(device: DiscoveredDevice(id: "synthetic", name: nil, rssi: -40), exchanges: [])
+        let client = SomaLoopClient(replay: replay, storageRoot: root)
+        let snapshot = await client.bluetoothStateSnapshot()
+        let diagnostics = await client.bluetoothDiagnostics()
+        XCTAssertNil(snapshot)
+        XCTAssertNil(diagnostics.managerState)
+        XCTAssertFalse(diagnostics.closing)
+        XCTAssertEqual(BluetoothManagerState.allCases.count, 6)
+        _ = try JSONEncoder().encode(diagnostics)
+        let stateEvent: (BluetoothStateSnapshot) -> SDKEvent = { .bluetoothState($0) }
+        let restoreEvent: (BluetoothRestorationSnapshot) -> SDKEvent = { .bluetoothRestoration($0) }
+        _ = stateEvent
+        _ = restoreEvent
+        await client.shutdown()
+        try? FileManager.default.removeItem(at: root)
+    }
+
     func testBluetoothConfigurationPublicSurfaceRejectsInvalidBeforeNativeInitialization()throws {
         try BluetoothMode.foregroundOnly.validateConfiguration()
         let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -116,6 +135,28 @@ final class BinaryIntegrationTests:XCTestCase {
         XCTAssertEqual(missing.unavailableReason, .invalidInterval)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(missing)) as? [String: Any])
         XCTAssertTrue(json["rmssdMilliseconds"] is NSNull)
+    }
+    func testBinaryPPIQualityAndSourceAPI() throws {
+        let fragmented: [Double?] = (0..<34).flatMap { _ in [800.0, 1200.0] } + [800, 800]
+        let compatible = try PPIHRV.calculate(intervalsMilliseconds: fragmented)
+        let screened = try PPIHRV.calculate(intervalsMilliseconds: fragmented, qualityPolicy: .screened)
+        XCTAssertEqual(compatible.rmssdMilliseconds, 0)
+        XCTAssertEqual(compatible.qualityPolicyRevision, "compatibility-v1")
+        XCTAssertNil(screened.rmssdMilliseconds)
+        XCTAssertEqual(screened.unavailableReason, .insufficientRetainedFraction)
+        XCTAssertEqual(screened.successiveDifferenceCount, 1)
+        XCTAssertEqual(try XCTUnwrap(screened.retainedDurationSeconds), 28.8, accuracy: 1e-10)
+        XCTAssertEqual(try XCTUnwrap(screened.adjacentPairDurationSeconds), 1.6, accuracy: 1e-10)
+        XCTAssertEqual(screened.algorithmRevision, "original-adjacency-v1")
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(screened)) as? [String: Any])
+        XCTAssertEqual(json["qualityPolicyRevision"] as? String, "coverage-v1")
+        XCTAssertEqual((json["qualityPolicy"] as? [String: Any])?["minimumSuccessiveDifferenceCount"] as? Int, 30)
+        XCTAssertTrue(json["sourceContext"] is NSNull)
+        let context = try PPIHRVSourceContext(deviceIdentity: "synthetic-device", readIdentifier: "read-1", clockEpoch: "epoch-1")
+        XCTAssertEqual(context.readIdentifier, "read-1")
+        let empty = try PPIHRV.fromScopedHistory([])
+        XCTAssertEqual(empty.unavailableReason, .missingRecords)
+        XCTAssertEqual(empty.qualityPolicy, .screened)
     }
     func testBinaryACCAndBatteryContactAPIs()throws {
         XCTAssertEqual(CaptureMode.accOnly.rawValue,"acc_only")

@@ -79,6 +79,28 @@ public final class BinaryIntegrationTest {
         assertEquals(PPIHRVUnavailableReason.invalidInterval, missing.getUnavailableReason());
         assertEquals(kotlinx.serialization.json.JsonNull.INSTANCE, missing.toJson().get("rmssdMilliseconds"));
     }
+    @Test public void binaryPPIQualityAndSourceAPI() {
+        java.util.List<Double> fragmented = new java.util.ArrayList<>();
+        for (int i = 0; i < 34; i++) { fragmented.add(800.0); fragmented.add(1200.0); }
+        fragmented.add(800.0); fragmented.add(800.0);
+        PPIHRVResult compatible = PPIHRV.calculate(fragmented);
+        PPIHRVResult screened = PPIHRV.calculate(fragmented, new PPIHRVPolicy(), PPIHRVQualityPolicy.getScreened());
+        assertEquals(0.0, compatible.getRmssdMilliseconds(), 0.0);
+        assertEquals("compatibility-v1", compatible.getQualityPolicyRevision());
+        assertNull(screened.getRmssdMilliseconds());
+        assertEquals(PPIHRVUnavailableReason.insufficientRetainedFraction, screened.getUnavailableReason());
+        assertEquals(1, screened.getSuccessiveDifferenceCount());
+        assertEquals(28.8, screened.getRetainedDurationSeconds(), 1e-10);
+        assertEquals(1.6, screened.getAdjacentPairDurationSeconds(), 1e-10);
+        assertEquals("original-adjacency-v1", screened.getAlgorithmRevision());
+        assertEquals("\"coverage-v1\"", screened.toJson().get("qualityPolicyRevision").toString());
+        assertEquals(kotlinx.serialization.json.JsonNull.INSTANCE, screened.toJson().get("sourceContext"));
+        PPIHRVSourceContext context = new PPIHRVSourceContext("synthetic-device", "read-1", "epoch-1");
+        assertEquals("read-1", context.getReadIdentifier());
+        PPIHRVResult empty = PPIHRV.fromScopedHistory(Collections.<PPIHRVSourceRecord>emptyList());
+        assertEquals(PPIHRVUnavailableReason.missingRecords, empty.getUnavailableReason());
+        assertEquals(PPIHRVQualityPolicy.getScreened(), empty.getQualityPolicy());
+    }
     @Test public void binaryACCAndBatteryContactAPIs() throws Exception {
         assertEquals("accOnly", ApiViews.serverMode(CaptureMode.accOnly));
         byte[] bytes = new byte[44]; bytes[0] = 0x33; bytes[1] = (byte) 0xff; bytes[2] = (byte) 0xff; bytes[43] = (byte) 0xff;
@@ -240,7 +262,7 @@ public final class BinaryIntegrationTest {
     }
     @Test public void binaryPublicContractLoads() throws Exception {
         assertEquals("SomaLoop 2 SDK", SomaLoop.product);
-        assertEquals("0.2.1", SomaLoop.version);
+        assertEquals("0.2.5", SomaLoop.version);
         assertEquals(64, SomaLoop.buildRevision.length());
         String expectedRevision = System.getenv("SOMALOOP_EXPECTED_REVISION");
         if (expectedRevision != null) assertEquals(expectedRevision, SomaLoop.buildRevision);

@@ -1,10 +1,12 @@
 # API 与错误处理
 
+本版历史结果包含 [日期审核与增量保护](分页同步与后台连接.md)。按日展示前读取 `recordsForCalendarAggregation`，同时保存完整 `records` 和 `calendarReview`。应用升级时请重新编译，旧版 Kotlin 预编译调用方不能直接替换 AAR。
+
 0.2.1 新增 `HistorySyncOptions` 逐页回调与软预算、`historyAnchorSupport`，以及 iOS `setConnectionRecoveryTarget(id:expectedMAC:)`。调用、完成／中断语义和平台限制见[分页同步与后台连接](分页同步与后台连接.md)。
 
 ## 0.2.0 新接口与迁移
 
-主库、实验库与 Demo 使用同一版本并重新编译；原模块与包名保持。最低固件准入不等于每项能力可用，新增历史枚举也须处理未知值。0088 生成时间规则不能直接套用到升级后生成的 0128 历史。
+主库、实验库与 Demo 使用同一版本并重新编译；原模块与包名保持。最低固件准入不等于每项能力可用，新增历史枚举也须处理未知值。内建睡眠及连续心率规则按生成固件继承，需保留当时的固件与时区依据。
 
 `CaptureRecoverySupervisor` 是显式启用的恢复管理入口。Swift 用 `init(storageRoot:exportRoot:bluetoothMode:)`，Kotlin 用 `CaptureRecoverySupervisor(context, storageRoot, exportRoot)` 创建，再根据当前用户意图调用 `begin`。通过 `events()` 和 `status()` 观察，`begin` 返回不等于已有有效帧。暂停调用 `pauseOrStop()`，等待 `operationStillActive=false` 且阶段为 `paused/completed` 后再 `close()`。权限或蓝牙环境恢复后调用 `retryAfterEnvironmentChange()`；不要另建同设备的连接／看门狗循环。监督器不保证系统挂起、强退后自动执行，不自动继承上次进程的采集授权。
 
@@ -36,7 +38,7 @@ Swift 使用 actor 和 `async/await`；Kotlin 主要使用 `suspend` 与 `Flow`�
 | 停止结果 / 本地恢复 | `stopCaptureWithResult`、`abandonPendingCapture` | 同名；Java 使用 Callback |
 | 采集恢复 / 生命周期 | `resumePendingSession`、`resumeSession`、`setHostBackground`、`shutdown` | 同名 |
 | 数据接收状态 | `captureHealth` | `captureHealth`、`captureDataStatus` |
-| PPI HRV | `PPIHRV.calculate`、`fromHistory`、`fromBatch` | 同名 |
+| PPI HRV | `PPIHRV.calculate`、`fromHistory`、`fromBatch`；本版新增 `fromScopedHistory`、`fromSyncResult` 与 `PPIHRVQualityPolicy` | 同名；Java 质量预设使用 `getScreened()` / `getCompatibility()` |
 | 设备信息 | `readDeviceInfoPartial`、`readDeviceInfo` | 同名 |
 | 历史批次 | `readHistoryBatch` | 同名 |
 | 逐页流 | `syncHistory` | Kotlin 同名；Java 使用批次或同步结果入口 |
@@ -81,7 +83,7 @@ Java 通过 `PublicDataViewsKt.getKind(packet)`、`getHistoryKind(packet)`、`ge
 
 历史类型为 `activity`、`steps`、`sleep`、`heartRate`、`singleHeartRate`、`hrv`、`alarms`、`sport`、`temperature`、`ppi`、`spo2`、`sleepActivity`、`sleepDebug`、`systemEvents`、`powerDebug`。这 15 类和闹钟设置读取均为 C，默认无需读取开关。`historyByKind` 以这些名称为键；原 `history` 表保留。Java 使用 `ApiViews.historyByKind(snapshot)`。
 
-raw ECG 和马达默认可调用。联合采集、设备校时、内建历史时间规则和恢复出厂适用于 0.0.8.8 及以上固件。raw ACC 为 C，可通过 `startCapture(accOnly)` 持久采集，实时诊断为 U。`heartRateStateSnapshots` 是新增实验历史，需精确新固件配置及显式实验启用，不属于默认 15 类。
+raw ECG 和马达默认可调用。联合采集、设备校时、内建历史时间规则和恢复出厂适用于 0.0.8.8 及以上固件。raw ACC 为 C，可通过 `startCapture(accOnly)` 持久采集，实时诊断为 U。`heartRateStateSnapshots` 是新增实验历史，需 ≥0.1.2.8 及显式实验启用，不属于默认 15 类。
 
 `allowExperimental`／`allowUntested` 读取重载保留兼容，仅控制历史和设置读取；它们不绕过最低固件、`unsupported` 或严格解码，也不启用校时、清除或研究流。
 
@@ -146,6 +148,8 @@ Swift 使用 `SDKError`；Kotlin 使用 `SDKException.code`，Java 回调使用 
 
 | Swift case | Kotlin / Java 类型 | 处理 |
 | --- | --- | --- |
+| bluetoothState | iOS | SDK 自有 central 的六态、原生值、观察时间及代际序号 |
+| bluetoothRestoration | iOS | 系统恢复回调观察，后续连接完成通过 ready 确认 |
 | discovery | Discovery | 按设备 id 更新扫描列表；候选分类不代替连接后的能力核对 |
 | connection | Connection | 更新连接状态，不把连接成功当作已有测量数据 |
 | device | Device | 保存当前识别信息和能力 |
@@ -174,7 +178,7 @@ Swift 使用 `SDKError`；Kotlin 使用 `SDKException.code`，Java 回调使用 
 
 0.1.14/build31 新增 `readDeviceName()` 与 `setDeviceName(name)`，均要求设备已连接、通过正常固件准入且客户端空闲；采集、历史同步和其他独占操作中返回 `busy`。能力键为 `deviceNameRead`、`deviceNameWrite`，在支持固件范围内为兼容候选，无实验开关或设备地址白名单；`settingsWrite` 不因此开放其他设置。
 
-本版本适配 `00010208-261016` 的名称读取；该固件的名称写入为 `unsupported`，在发送前拒绝。最低版本准入不代表允许改名，应分别检查两个能力键。
+≥0.1.2.8 的协议支持名称读取。该范围的名称写入为 `unsupported`，在发送前拒绝。最低版本准入不代表允许改名，应分别检查两个能力键。
 
 `readDeviceName()` 返回 `DeviceNameReading`：`name` 是设备名称字段中首个 NUL 之前的可打印 ASCII 文本，空字符串保留；编码无法解释时为 `nil/null`，完整通知保存在 `rawHex`。这个字段**不保证等于当前广播名**，也不能当作改名后的校验值。扫描结果的 `DiscoveredDevice.name` 才是扫描时取得的名称，也可能受系统缓存影响；设备身份继续用连接后读回的 MAC 核对。
 
@@ -189,3 +193,56 @@ Swift 使用 `SDKError`；Kotlin 使用 `SDKException.code`，Java 回调使用 
 ### iOS 蓝牙配置错误
 
 0.1.16 / build 33 新增 `SomaLoopClient(storageRoot:bluetoothMode:firmwarePolicy:connectionClockSync:) throws`，`BluetoothMode` 可选 `.foregroundOnly` 或 `.stateRestoration(identifier:)`。`BluetoothConfigurationError` 是独立的宿主配置错误类型（不在 SDKError 中）：`missingUsageDescription`、`missingBackgroundCentral`、`invalidRestorationIdentifier`。旧非抛错初始化保持兼容，`bluetoothConfigurationError` 可同步读取；无效配置不创建系统蓝牙控制器，扫描/连接抛相同错误。详见 [iOS 配置与分页示例](iOS接入.md)。
+
+
+## 0.2.5 实验固件接口
+
+仅对以下精确身份开放。0128 代表 `00010208-261016`，0134 代表 `00010304-261113`。先检查客户端能力，再显式传入 `allowExperimental=true`。与已有的 ≥0.1.2.8 协议结果解析分开判断。
+
+| 操作 | 固件与参数 | 成功结果代表什么 |
+| --- | --- | --- |
+| readExperimentalRawHistory | 0128、0134；使用 singleSpO2 或 axillaryTemperature | 返回原始记录列表、固件和日期、完整标志、可续页标志及中断原因。记录为 69 或 26 字节。字段单位和测量时间待非空真机记录核实。 |
+| setExperimentalAllDayHeartRate | 0128、0134；开启或关闭 | 读取当前设置，仅在需要时修改。核对 settingMatched 和前后配置。重连保持、后台是否开始采样是独立的设备观测。 |
+| measureExperimentalDeviceHRV | 0128、0134；30–300 秒，排除 256 秒 | 独占间期收集与结果上报，读取窗口内的设备结果，关闭两路控制。结果区分窗口超时、设备数据不足、设备指标及停止失败，保存接收时刻、实际固件及日期。窗口内观察到的通知仍缺设备测量 ID。 |
+| runExperimentalSportSession | 仅上述精确 0134；运动类型 0 跑步、1 骑行，1–300 秒 | 核对设备空闲，再开始、查询活动状态、限时观察、停止、确认空闲。完整读取前后运动历史，对比内容及重复次数，返回新增的同类型候选与历史完整性；运动通知计数可为零。日后开放暂停、继续或更多运动类型需各自核验。 |
+
+
+### Swift 原始历史读取
+
+以下示例在已经连接且身份已核对的 client 上执行。只有完整结束标记能证明这一类读完。调用方可把每页写入自己的事务；保存部分记录时同步保存中断或未完成标记。
+
+```swift
+var continuation = false
+while true {
+    let page = try await client.readExperimentalRawHistory(
+        .singleSpO2, continuation: continuation, allowExperimental: true
+    )
+    for rawHex in page.rawHexRecords {
+        print(page.firmwareHex, page.dateHex, rawHex)
+    }
+    if let reason = page.interruption { throw reason }
+    if page.complete { break }
+    guard page.continuationAvailable else { throw SDKError.protocolMismatch }
+    continuation = true
+}
+```
+
+### Kotlin 与 Java 入口
+
+Kotlin 的能力名、方法名、类型名、原始历史枚举和分页字段与 Swift 对齐。下面的独立调用分别演示配置与设备 HRV。在应用中由调用方发起所需操作，同一 client 的设备操作须串行。
+
+```kotlin
+val readback = client.setExperimentalAllDayHeartRate(enabled = true, allowExperimental = true)
+println(readback.afterRawHex)
+val observation = client.measureExperimentalDeviceHRV(seconds = 60, allowExperimental = true)
+println(observation.firmwareHex)
+```
+
+Java 使用 SomaLoopJava 的同名回调方法。如读取首个腋温历史页，调用 readExperimentalRawHistory(ExperimentalRawHistoryKind.axillaryTemperature, false, true, callback)。错误从 callback 的错误分支返回。四项能力在能力表中的键依次为 experimentalRawHistory、experimentalAllDayHeartRate、experimentalDeviceHRV 和 experimentalSportSession。
+
+### 数据与错误的含义
+
+- 历史读取复用既有分页与接收队列，跨连接续页被拒绝。原始历史活动页上限为 512 条通知或 4 MiB，最长 30 秒；超限或超时会报告中断。这里的 512 是通知数，一帧可含多条完整记录。这两类记录在独立的实验枚举中；保存原文时配套记录操作类型、读取设备、固件、日期、完成状态。升级前的历史可能由其他固件生成。
+- 配置回执验证与实际效果分开。按写入后的读回结果判断是否匹配。若请求值已存在，SDK 直接返回读到的配置。
+- 设备结果可在启动回执前后紧邻到达；只有启动成功且位于本次观察窗内才可作为结果返回。原 DeviceHRVResult 的来源字符串保持兼容，跨固件分析请另存包装结果给出的 firmwareHex、dateHex。超时与状态 0 应分别显示。
+- 实验会话只在本次已连接的设备和固件上执行。遇到 stopUnconfirmed，宿主应重新识别目标并查询状态；重复启动或停止可能影响设备当前活动。运动历史候选为空时，请同时查看历史完整性和停止状态。

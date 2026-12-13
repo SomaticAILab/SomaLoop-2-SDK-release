@@ -1,6 +1,6 @@
 # Android / Java 接入
 
-SomaLoop 2 SDK 0.2.1 / build 43 支持 Android API 26 及以上，包名为 `com.somaticai.somaloop`。
+SomaLoop 2 SDK 0.2.5 / build 47 支持 Android API 26 及以上，包名为 `com.somaticai.somaloop`。
 
 ## 安装与构建
 
@@ -18,8 +18,8 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.somaticai.somaloop:sdk:0.2.1")
-    implementation("com.somaticai.somaloop:experimental:0.2.1") // 研究入口，可选
+    implementation("com.somaticai.somaloop:sdk:0.2.5")
+    implementation("com.somaticai.somaloop:experimental:0.2.5") // 研究入口，可选
 }
 ```
 
@@ -165,13 +165,15 @@ Java 对应入口为 `SomaLoopJava.readBattery(callback)`、`readWearState(5.0, 
 
 ## PPI RMSSD（0.1.11 正式算法）
 
-Kotlin / Java 使用 `PPIHRV.fromBatch(ppiBatch)` 从一次完整的 PPI 历史读取返回数值或 null／原因。有效 `rmssdMilliseconds` 可映射到 `hrv_rmssd`；缺失时跳过评分和提醒更新。默认策略、分组边界与质量存储见[数据与时间语义](数据与时间语义.md)。使用本版本完整二进制包，并重新编译应用。
+新接入可使用 `PPIHRV.fromSyncResult(ppiSyncResult, readID)`，从完整 PPI 同步结果绑定设备、读取和时钟纪元上下文，默认启用 `screened` 质量策略。仅有 `ppiBatch` 时，Kotlin 使用 `PPIHRV.fromBatch(ppiBatch, qualityPolicy = PPIHRVQualityPolicy.screened)`；Java 使用 `PPIHRV.fromBatch(ppiBatch, new PPIHRVPolicy(), PPIHRVQualityPolicy.getScreened())`，并自行保存来源上下文。窗口结果满足宿主测量场景和聚合规则后才参与个人基线、评分和提醒。原入口省略质量参数时保持兼容门槛。质量诊断、版本与迁移见[数据与时间语义](数据与时间语义.md)。采用对应候选构建或后续正式二进制包，并重新编译应用。
 
-本版本的 `readWearState` 支持精确配置 `00000808-260604` 和 `00010208-261016`，观察时长 1–10 秒；0.1.16 及更早版本不包含新增配置。`rawACC` 持久采集仍仅在 `00000808-260604` 默认可用，其他固件的实验能力状态不等于 `startCapture` 已放行。`durationSeconds` 必须有限、>0 且 ≤604800，省略为 86400。
+`readWearState` 和独立 ACC 持久采集适用于有效 BCD ≥0.0.8.8 的固件。佩戴检查观察 1–10 秒。`durationSeconds` 必须有限、>0 且 ≤604800，省略为 86400。
 
 `stopCaptureWithResult` 的 `acknowledged`、`quiescent` 均释放本地会话；`unconfirmed` 保留待清理，最多两次停止尝试。只在 `acknowledged` 时 `stopConfirmed=true`。需要人工结束本地待处理时，按[采集与马达节拍](采集与马达节拍.md)调用 `abandonPendingCapture`；不要删除会话目录。
 
 ## 读取与修改设备名称
+
+下例中的改名仅用于低于 0.1.2.8 的准入固件。新协议可读名称，写入前请检查 deviceNameWrite。
 
 ```kotlin
 val reading = client.readDeviceName()
@@ -188,4 +190,4 @@ Java 使用 `SomaLoopJava.readDeviceName(Callback<DeviceNameReading>)` 和 `setD
 
 ## 恢复出厂
 
-0.1.16 新增正式 `factoryReset` 能力，支持 0.0.8.8 / 260604。App 操作前提示用户准备已通电的充电底座、保存所需数据；请求后需取下再放回底座唤醒，名称和部分设置会恢复，部分历史可能保留。按[恢复出厂](恢复出厂.md)完成一次性确认、单次请求、持久结果查询、只读核验及显式校时，不自动重发。
+`factoryReset` 适用于有效 BCD ≥0.0.8.8 的固件。App 操作前提示用户准备已通电的充电底座、保存所需数据；请求后需取下再放回底座唤醒，名称和部分设置会恢复，部分历史可能保留。按[恢复出厂](恢复出厂.md)完成一次性确认、单次请求、持久结果查询、只读核验及显式校时，不自动重发。

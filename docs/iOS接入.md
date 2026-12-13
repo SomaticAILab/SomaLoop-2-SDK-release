@@ -1,6 +1,6 @@
 # iOS 接入
 
-SomaLoop 2 SDK 0.2.1 / build 43 支持 iOS 15 及以上。主模块为 `SomaLoopSDK`；限时原始 ECG 等研究入口使用 `SomaLoopExperimental`。
+SomaLoop 2 SDK 0.2.5 / build 47 支持 iOS 15 及以上。主模块为 `SomaLoopSDK`；限时原始 ECG 等研究入口使用 `SomaLoopExperimental`。
 
 ## 安装
 
@@ -206,13 +206,15 @@ print(export)
 
 ## PPI RMSSD（0.1.11 正式算法）
 
-`let results = try PPIHRV.fromBatch(ppiBatch)` 从一次完整的 PPI 历史读取返回数值或 null／原因。有效 `rmssdMilliseconds` 可映射到 `hrv_rmssd`；缺失时跳过评分和提醒更新。默认策略、分组边界与质量存储见[数据与时间语义](数据与时间语义.md)。使用本版本完整二进制包，并重新编译应用。
+新接入可使用 `let results = try PPIHRV.fromSyncResult(ppiSyncResult, readIdentifier: readID)`，从完整 PPI 同步结果绑定设备、读取和时钟纪元上下文，默认启用 `screened` 质量策略。仅有 `ppiBatch` 时使用 `try PPIHRV.fromBatch(ppiBatch, qualityPolicy: .screened)` 并自行保存来源上下文。结果为窗口 RMSSD 或 null／原因；满足宿主测量场景和聚合规则后才参与个人基线、评分和提醒。原入口省略质量参数时保持兼容门槛。质量诊断、版本与迁移见[数据与时间语义](数据与时间语义.md)。采用对应候选构建或后续正式二进制包，并重新编译应用。
 
-本版本的 `readWearState` 支持精确配置 `00000808-260604` 和 `00010208-261016`，观察时长 1–10 秒；0.1.16 及更早版本不包含新增配置。`rawACC` 持久采集仍仅在 `00000808-260604` 默认可用，其他固件的实验能力状态不等于 `startCapture` 已放行。`durationSeconds` 必须有限、>0 且 ≤604800，省略为 86400。
+`readWearState` 和独立 ACC 持久采集适用于有效 BCD ≥0.0.8.8 的固件。佩戴检查观察 1–10 秒。`durationSeconds` 必须有限、>0 且 ≤604800，省略为 86400。
 
 `stopCaptureWithResult` 的 `acknowledged`、`quiescent` 均释放本地会话；`unconfirmed` 保留待清理，最多两次停止尝试。只在 `acknowledged` 时 `stopConfirmed=true`。需要人工结束本地待处理时，按[采集与马达节拍](采集与马达节拍.md)调用 `abandonPendingCapture`；不要删除会话目录。
 
 ## 读取与修改设备名称
+
+下例中的改名仅用于低于 0.1.2.8 的准入固件。新协议可读名称，写入前请检查 deviceNameWrite。
 
 ```swift
 let reading = try await client.readDeviceName()
@@ -227,10 +229,41 @@ try await client.scan() // 从 discovery 事件取得实际名称，再连接核
 
 ## 恢复出厂
 
-0.1.16 新增正式 `factoryReset` 能力，支持 0.0.8.8 / 260604。App 操作前提示用户准备已通电的充电底座、保存所需数据；请求后需取下再放回底座唤醒，名称和部分设置会恢复，部分历史可能保留。按[恢复出厂](恢复出厂.md)完成一次性确认、单次请求、持久结果查询、只读核验及显式校时，不自动重发。
+`factoryReset` 适用于有效 BCD ≥0.0.8.8 的固件。App 操作前提示用户准备已通电的充电底座、保存所需数据；请求后需取下再放回底座唤醒，名称和部分设置会恢复，部分历史可能保留。按[恢复出厂](恢复出厂.md)完成一次性确认、单次请求、持久结果查询、只读核验及显式校时，不自动重发。
 
 ## 扫描与选择设备的 App 状态
 
 `scan()` 在扫描启动后返回，不会等待用户选择设备。把 App 的 busy 标记限定在这次启动调用内；`.scanning` 期间保持已发现设备可选。选择时先 `await client.stopScan()`，再 `try await client.connect(device)`；`.connecting` / `.identifying` 期间禁用重复选择，并展示进度，到 `.ready` 后读取新的能力快照。扫描没有“全部设备已返回”的完成通知。
 
 系统或原生 App 显示“已连接”，不代表这个 SDK 客户端已经连接、发现服务并核对身份。当前 Demo 按设备 ID 更新列表，支持扫描中选择、先停扫再连接，并在断连后清除旧能力状态。
+
+
+## 蓝牙状态与恢复诊断
+
+`await client.bluetoothStateSnapshot()` 返回 SDK 自有 central 的最近原生观察。`state` 区分 `unknown`、`resetting`、`unsupported`、`unauthorized`、`poweredOff`、`poweredOn`，`nativeRawValue` 保留原生整数。Replay 和配置未创建 central 时返回 nil。关闭后的查询保留最后观察，结合诊断中的 `closing` 判断生命周期。
+
+```swift
+let diagnostics = await client.bluetoothDiagnostics()
+for try await event in await client.events() {
+    switch event {
+    case .bluetoothState(let snapshot):
+        print(snapshot.state, snapshot.sequence)
+    case .bluetoothRestoration(let restoration):
+        print(restoration.peripheralCount)
+    default:
+        break
+    }
+}
+```
+
+每个新订阅先接收已有状态，再刷新原生快照。同一管理器代际的 `sequence` 单调递增，重复或迟到查询不会覆盖新状态。`observedAtUnixMilliseconds` 为墙钟观察时间，`observedAtUptime` 为主机单调时钟秒，均描述宿主观察时间。`managerGeneration` 在该 central 生命周期内固定。
+
+`bluetoothDiagnostics()` 同时返回客户端与连接代际、连接状态、当前操作、采集及恢复活动、关闭状态和最近系统恢复观察。查询跨越原生队列和客户端 actor，属于诊断观察。`poweredOn` 后仍须等待连接 `ready` 及设备身份核验。`bluetoothRestoration` 记录系统回调，后续连接结果继续通过连接事件观察。
+
+`SDKEvent` 新增两个分支，宿主的穷尽 switch 需补充分支或 default 并重新编译。普通断连恢复继续使用 `setConnectionRecoveryTarget(id:expectedMAC:)`，退出账号或撤销绑定时清空目标，释放客户端时调用 `shutdown()`。关闭后新事件订阅立即结束。
+
+原生连接入口等待蓝牙就绪时最多进行 50 次、每次间隔 100 毫秒的状态检查，另计队列调度时间。`unauthorized` 返回 `permissionDenied`，`unsupported` 返回 `bluetoothUnavailable`，`unknown`、`resetting`、`poweredOff` 在等待结束后仍未恢复时返回 `bluetoothUnavailable`。等待期间支持任务取消。宿主应结合实际状态显示提示，并在 poweredOn 后恢复获授权的工作。
+
+系统蓝牙恢复启动时，App 应在启动流程尽早使用原来稳定且唯一的 restoration identifier 创建客户端，并订阅事件。启用 `UIBackgroundModes` 的 `bluetooth-central`，将前后台变化传给 `setHostBackground`。SDK 在重连流程中设置 peripheral delegate、发现服务及通知特征、启用通知，再进行设备身份和固件核验，完成后发出 ready。持久采集由恢复会话入口和监督器协调，避免多个客户端争用同一设备或目录。
+
+iOS 决定何时重新启动应用。用户从多任务界面强制退出通常会抑制蓝牙后台重启，需要再次打开 App。系统终止后的恢复取决于当时注册的蓝牙任务和系统条件，恢复回调与 ready 分别记录。本轮具体手机覆盖以验收记录为准。[Apple TN3115](https://developer.apple.com/documentation/technotes/tn3115-bluetooth-state-restoration-app-relaunch-rules)

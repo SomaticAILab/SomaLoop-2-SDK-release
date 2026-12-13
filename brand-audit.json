@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "scope": "Public deliverable; nested archive contents, filenames, text and decoded binary strings",
   "counts": {
-    "filesIncludingArchiveMembers": 3535,
-    "textFiles": 104,
-    "otherBinaryFiles": 44,
+    "filesIncludingArchiveMembers": 3627,
+    "textFiles": 114,
+    "otherBinaryFiles": 76,
     "archives": 13,
-    "jvmClasses": 3370,
+    "jvmClasses": 3420,
     "binaryPlists": 4,
     "reviewedSwiftInstructionLiterals": 1
   },
@@ -17,7 +17,7 @@
   "reviewedDiscoveryCompatibilityLiteralsAllowed": true,
   "coverageLimits": "Decoded text/metadata and binary strings; no OCR, visual logo recognition, originality or legal-rights determination.",
   "scannerSHA256": "bdde604632889bf1e61fc98439dff65dd08e5040d503cc71f73278acac36cf6a",
-  "inputManifestSHA256": "a2015b251ad68161b11c1c19b4cd5faec24d065a9d1e3bfaaa8709dcee901ecd",
-  "inputFiles": 110,
+  "inputManifestSHA256": "c6e35116de82cd86fefb5846502820e6684365467603b80a17d8091d723f9358",
+  "inputFiles": 152,
   "policy": "only reviewed factory-discovery literals in scoped runtime/docs/tests; no general hardware-name exceptions; third-party notices retained"
 }
